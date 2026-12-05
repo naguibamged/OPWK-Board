@@ -1,0 +1,959 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Goal Tracker Board — A4 / A3 Printable</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@600;700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-ui: #111317;
+      --panel-bg: #1a1e24;
+      --panel-border: #2c333d;
+      --text-ui: #f3f4f6;
+      --muted-ui: #9ca3af;
+      --accent: #f59e0b;
+      --accent-hover: #d97706;
+
+      /* Board colors (default: Chalkboard) */
+      --board-bg: #1e2226;
+      --board-frame: #5a3e28;
+      --board-ink: #f2efe9;
+      --board-muted: rgba(242, 239, 233, 0.72);
+      --board-grid: rgba(242, 239, 233, 0.34);
+      --board-header-bg: rgba(255, 255, 255, 0.05);
+      --board-row-alt: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Crisp Ink / Light mode for saving toner or clean worksheets */
+    body.theme-ink {
+      --board-bg: #ffffff;
+      --board-frame: #111827;
+      --board-ink: #111827;
+      --board-muted: #4b5563;
+      --board-grid: #111827;
+      --board-header-bg: #f3f4f6;
+      --board-row-alt: #fafafa;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background: var(--bg-ui);
+      color: var(--text-ui);
+      min-height: 100vh;
+    }
+
+    .app-shell {
+      display: grid;
+      grid-template-columns: 360px 1fr;
+      min-height: 100vh;
+    }
+
+    /* Left Customizer Sidebar */
+    .controls {
+      background: var(--panel-bg);
+      border-right: 1px solid var(--panel-border);
+      padding: 18px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      overflow-y: auto;
+      max-height: 100vh;
+      position: sticky;
+      top: 0;
+    }
+
+    .controls h1 {
+      font-size: 1.05rem;
+      margin: 0 0 4px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+    }
+
+    .controls p.sub {
+      margin: 0;
+      font-size: 0.8rem;
+      color: var(--muted-ui);
+      line-height: 1.4;
+    }
+
+    .save-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      color: #86efac;
+      margin-top: 6px;
+    }
+
+    .section {
+      border-top: 1px solid var(--panel-border);
+      padding-top: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .section-title {
+      font-size: 0.75rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--accent);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    label {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      font-size: 0.8rem;
+      color: var(--muted-ui);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    select {
+      background: #111418;
+      border: 1px solid #343c48;
+      color: var(--text-ui);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      width: 100%;
+    }
+
+    input:focus, select:focus {
+      outline: 2px solid var(--accent);
+      outline-offset: -1px;
+      border-color: transparent;
+    }
+
+    .row-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .checkbox-line {
+      flex-direction: row;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+      color: var(--text-ui);
+    }
+
+    .checkbox-line input {
+      width: auto;
+      margin: 0;
+      accent-color: var(--accent);
+    }
+
+    .activity-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .activity-card {
+      background: #12151a;
+      border: 1px solid #2a313c;
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .activity-card-top {
+      display: grid;
+      grid-template-columns: 1fr 92px auto;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .activity-card input {
+      padding: 5px 7px;
+      font-size: 0.8rem;
+    }
+
+    button {
+      font-family: inherit;
+      font-weight: 600;
+      font-size: 0.82rem;
+      border-radius: 7px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      padding: 8px 11px;
+      transition: background 0.15s ease, transform 0.05s ease;
+    }
+
+    button:active {
+      transform: translateY(1px);
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #111317;
+    }
+
+    .btn-primary:hover {
+      background: var(--accent-hover);
+    }
+
+    .btn-secondary {
+      background: #252b35;
+      color: var(--text-ui);
+      border-color: #384152;
+    }
+
+    .btn-secondary:hover {
+      background: #2f3744;
+    }
+
+    .btn-danger {
+      background: rgba(239, 68, 68, 0.14);
+      color: #fca5a5;
+      border-color: rgba(239, 68, 68, 0.3);
+      padding: 5px 8px;
+      font-size: 0.78rem;
+    }
+
+    .btn-danger:hover {
+      background: rgba(239, 68, 68, 0.25);
+    }
+
+    .action-bar {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 4px;
+    }
+
+    /* Preview Area */
+    .preview-stage {
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 14px;
+      overflow: auto;
+    }
+
+    .preview-meta {
+      font-size: 0.8rem;
+      color: var(--muted-ui);
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    /* Printable Sheet */
+    .sheet {
+      width: 100%;
+      max-width: 1120px;
+      background: var(--board-bg);
+      color: var(--board-ink);
+      border: 8px solid var(--board-frame);
+      border-radius: 6px;
+      padding: 20px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .sheet.portrait-preview {
+      max-width: 780px;
+    }
+
+    .board-title {
+      font-family: 'Caveat', cursive;
+      font-size: clamp(2rem, 4vw, 3.2rem);
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.04em;
+      line-height: 1.05;
+      text-transform: uppercase;
+      padding-bottom: 4px;
+    }
+
+    .table-wrap {
+      width: 100%;
+      overflow-x: auto;
+      display: flex;
+      flex-direction: column;
+    }
+
+    table.tracker-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+      border: 2px solid var(--board-grid);
+    }
+
+    table.tracker-table th,
+    table.tracker-table td {
+      border: 1.5px solid var(--board-grid);
+      padding: 6px 5px;
+      text-align: center;
+      vertical-align: middle;
+      overflow-wrap: anywhere;
+    }
+
+    table.tracker-table thead th {
+      background: var(--board-header-bg);
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      line-height: 1.05;
+    }
+
+    th.col-skill {
+      width: 15%;
+      font-size: clamp(1.1rem, 1.8vw, 1.55rem);
+      text-transform: uppercase;
+    }
+
+    th.col-goal {
+      width: 11%;
+      font-size: clamp(1.1rem, 1.8vw, 1.55rem);
+      text-transform: uppercase;
+    }
+
+    th.col-wk {
+      font-size: clamp(0.85rem, 1.3vw, 1.15rem);
+    }
+
+    th.col-wk .wk-label {
+      display: block;
+      font-size: 0.7em;
+      color: var(--board-muted);
+      letter-spacing: 0.04em;
+    }
+
+    th.col-wk .wk-num {
+      display: block;
+      font-size: 1.25em;
+    }
+
+    tbody tr:nth-child(even) {
+      background: var(--board-row-alt);
+    }
+
+    td.cell-skill {
+      text-align: left;
+      padding-left: 10px;
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      font-size: clamp(1.1rem, 1.7vw, 1.45rem);
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    td.cell-goal {
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      font-size: clamp(1.05rem, 1.6vw, 1.4rem);
+      text-transform: uppercase;
+      line-height: 1.1;
+    }
+
+    td.cell-wk {
+      font-family: 'Caveat', cursive;
+      font-weight: 600;
+      font-size: clamp(0.95rem, 1.45vw, 1.25rem);
+      height: 40px;
+      padding: 2px;
+    }
+
+    td.cell-wk input.cell-input {
+      width: 100%;
+      height: 100%;
+      min-height: 32px;
+      background: transparent;
+      border: none;
+      color: var(--board-ink);
+      font-family: 'Caveat', cursive;
+      font-weight: 700;
+      font-size: 1.15em;
+      text-align: center;
+      padding: 0 2px;
+    }
+
+    td.cell-wk input.cell-input:focus {
+      outline: 2px dashed var(--accent);
+      outline-offset: -2px;
+      border-radius: 3px;
+    }
+
+    .board-footer {
+      font-family: 'Caveat', cursive;
+      font-size: clamp(1.4rem, 2.8vw, 2.25rem);
+      font-weight: 700;
+      text-align: center;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding-top: 2px;
+      line-height: 1.1;
+    }
+
+    /* Responsive UI */
+    @media (max-width: 960px) {
+      .app-shell {
+        grid-template-columns: 1fr;
+      }
+      .controls {
+        position: static;
+        max-height: none;
+        border-right: none;
+        border-bottom: 1px solid var(--panel-border);
+      }
+    }
+
+    /* Print Rules for A4 & A3 — Full page + bold, large numbers & text */
+    @media print {
+      @page {
+        margin: 6mm;
+      }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0 !important;
+        padding: 0 !important;
+        background: #fff !important;
+        color: #000 !important;
+        -webkit-print-color-adjust: exact;
+        print-color-adjust: exact;
+      }
+
+      .controls,
+      .preview-meta {
+        display: none !important;
+      }
+
+      .app-shell,
+      .preview-stage {
+        display: block !important;
+        padding: 0 !important;
+        margin: 0 !important;
+        width: 100% !important;
+        height: 100% !important;
+        overflow: visible !important;
+      }
+
+      .sheet {
+        max-width: none !important;
+        width: 100% !important;
+        height: 100% !important;
+        min-height: 100% !important;
+        box-shadow: none !important;
+        border-radius: 0 !important;
+        padding: 5mm 7mm !important;
+        gap: 8px !important;
+        justify-content: space-between !important;
+        page-break-inside: avoid;
+        break-inside: avoid;
+      }
+
+      .board-title {
+        font-size: 32pt !important;
+      }
+
+      .table-wrap {
+        flex: 1 1 auto !important;
+        height: 100% !important;
+        overflow: visible !important;
+        display: flex !important;
+      }
+
+      table.tracker-table {
+        height: 100% !important;
+      }
+
+      th.col-skill,
+      th.col-goal {
+        font-size: 18pt !important;
+      }
+
+      th.col-wk {
+        font-size: 15pt !important;
+      }
+
+      th.col-wk .wk-label {
+        font-size: 10pt !important;
+      }
+
+      th.col-wk .wk-num {
+        font-size: 18pt !important;
+        line-height: 1.05;
+      }
+
+      td.cell-skill {
+        font-size: 17pt !important;
+        padding-left: 8px !important;
+      }
+
+      td.cell-goal {
+        font-size: 17pt !important;
+      }
+
+      td.cell-wk {
+        height: auto !important;
+        font-size: 18pt !important;
+      }
+
+      td.cell-wk input.cell-input {
+        font-family: 'Caveat', cursive !important;
+        font-weight: 700 !important;
+        font-size: 20pt !important;
+        line-height: 1 !important;
+        color: var(--board-ink) !important;
+        min-height: 0 !important;
+      }
+
+      td.cell-wk input.cell-input::placeholder {
+        color: transparent !important;
+      }
+
+      .board-footer {
+        font-size: 24pt !important;
+      }
+    }
+  </style>
+  <style id="dynamic-page-style"></style>
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="controls">
+      <div>
+        <h1>Goal Board Customizer</h1>
+        <p class="sub">Customize your title, weeks, activities, and goals, then print to A4 or A3.</p>
+        <div class="save-badge" id="saveBadge">● Saved to browser (localStorage)</div>
+      </div>
+
+      <div class="section">
+        <div class="section-title">Board &amp; Print Settings</div>
+
+        <label>
+          Board Title
+          <input type="text" id="titleInput" value="OPERATION WARRIOR KID" />
+        </label>
+
+        <div class="row-2">
+          <label>
+            Number of Weeks
+            <input type="number" id="weeksInput" min="1" max="30" value="10" />
+          </label>
+          <label>
+            Week Prefix
+            <input type="text" id="weekPrefixInput" value="WK" />
+          </label>
+        </div>
+
+        <div class="row-2">
+          <label>
+            Paper Size
+            <select id="paperSizeSelect">
+              <option value="A4" selected>A4</option>
+              <option value="A3">A3</option>
+            </select>
+          </label>
+          <label>
+            Orientation
+            <select id="orientationSelect">
+              <option value="landscape" selected>Landscape</option>
+              <option value="portrait">Portrait</option>
+            </select>
+          </label>
+        </div>
+
+        <div class="row-2">
+          <label>
+            Activity Col Header
+            <input type="text" id="skillHeaderInput" value="SKILLS" />
+          </label>
+          <label>
+            Goal Col Header
+            <input type="text" id="goalHeaderInput" value="GOALS" />
+          </label>
+        </div>
+
+        <label>
+          Visual Style
+          <select id="themeSelect">
+            <option value="chalk" selected>Chalkboard (Movie Style)</option>
+            <option value="ink">Crisp Ink (Paper / Low Toner)</option>
+          </select>
+        </label>
+
+        <label class="checkbox-line">
+          <input type="checkbox" id="showFooterCheckbox" checked />
+          Show bottom banner / motto
+        </label>
+
+        <label id="footerLabel">
+          Bottom Banner Text
+          <input type="text" id="footerInput" value="JUMP OFF BRIDGE!!" />
+        </label>
+      </div>
+
+      <div class="section">
+        <div class="section-title">
+          <span>Activities &amp; Goals</span>
+          <button type="button" class="btn-secondary" id="addActivityBtn" style="padding: 4px 8px; font-size: 0.74rem;">+ Add Row</button>
+        </div>
+        <div class="activity-list" id="activityList"></div>
+      </div>
+
+      <div class="section">
+        <div class="action-bar">
+          <button type="button" class="btn-primary" id="printBtn">Print / Save PDF</button>
+          <button type="button" class="btn-secondary" id="clearCellsBtn">Clear Week Entries</button>
+        </div>
+        <button type="button" class="btn-secondary" id="resetDefaultBtn">Reset to Default Example</button>
+      </div>
+    </aside>
+
+    <main class="preview-stage">
+      <div class="preview-meta" id="previewMeta"></div>
+
+      <section class="sheet" id="sheet">
+        <div class="board-title" id="boardTitle"></div>
+        <div class="table-wrap">
+          <table class="tracker-table" id="trackerTable">
+            <thead id="tableHead"></thead>
+            <tbody id="tableBody"></tbody>
+          </table>
+        </div>
+        <div class="board-footer" id="boardFooter"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "warrior_goal_board_v1";
+
+    const DEFAULT_STATE = {
+      title: "OPERATION WARRIOR KID",
+      weeks: 10,
+      weekPrefix: "WK",
+      paperSize: "A4",
+      orientation: "landscape",
+      skillHeader: "SKILLS",
+      goalHeader: "GOALS",
+      theme: "chalk",
+      showFooter: true,
+      footerText: "JUMP OFF BRIDGE!!",
+      activities: [
+        { name: "PULL-UPS", goal: "13" },
+        { name: "PUSH-UPS", goal: "50" },
+        { name: "RUNNING", goal: "7 MIN MILE" },
+        { name: "SIT-UPS", goal: "50" },
+        { name: "BURPEES", goal: "25" },
+        { name: "NUTRITION", goal: "NO JUNK" },
+        { name: "MATH", goal: "PASS" },
+        { name: "JIU-JITSU", goal: "GREY BELT" }
+      ],
+      entries: {}
+    };
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return structuredClone(DEFAULT_STATE);
+        const parsed = JSON.parse(raw);
+        return {
+          ...structuredClone(DEFAULT_STATE),
+          ...parsed,
+          activities: Array.isArray(parsed.activities) && parsed.activities.length
+            ? parsed.activities
+            : structuredClone(DEFAULT_STATE.activities),
+          entries: parsed.entries && typeof parsed.entries === "object"
+            ? parsed.entries
+            : {}
+        };
+      } catch (err) {
+        return structuredClone(DEFAULT_STATE);
+      }
+    }
+
+    let state = loadState();
+    let saveTimer = null;
+
+    const els = {
+      titleInput: document.getElementById("titleInput"),
+      weeksInput: document.getElementById("weeksInput"),
+      weekPrefixInput: document.getElementById("weekPrefixInput"),
+      paperSizeSelect: document.getElementById("paperSizeSelect"),
+      orientationSelect: document.getElementById("orientationSelect"),
+      skillHeaderInput: document.getElementById("skillHeaderInput"),
+      goalHeaderInput: document.getElementById("goalHeaderInput"),
+      themeSelect: document.getElementById("themeSelect"),
+      showFooterCheckbox: document.getElementById("showFooterCheckbox"),
+      footerLabel: document.getElementById("footerLabel"),
+      footerInput: document.getElementById("footerInput"),
+      activityList: document.getElementById("activityList"),
+      addActivityBtn: document.getElementById("addActivityBtn"),
+      printBtn: document.getElementById("printBtn"),
+      clearCellsBtn: document.getElementById("clearCellsBtn"),
+      resetDefaultBtn: document.getElementById("resetDefaultBtn"),
+      saveBadge: document.getElementById("saveBadge"),
+      previewMeta: document.getElementById("previewMeta"),
+      sheet: document.getElementById("sheet"),
+      boardTitle: document.getElementById("boardTitle"),
+      tableHead: document.getElementById("tableHead"),
+      tableBody: document.getElementById("tableBody"),
+      boardFooter: document.getElementById("boardFooter"),
+      dynamicPageStyle: document.getElementById("dynamic-page-style")
+    };
+
+    function saveState() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (els.saveBadge) {
+          els.saveBadge.textContent = "● Saved to browser (localStorage)";
+          clearTimeout(saveTimer);
+          saveTimer = setTimeout(() => {
+            els.saveBadge.textContent = "● Saved to browser (localStorage)";
+          }, 1200);
+        }
+      } catch (err) {
+        if (els.saveBadge) {
+          els.saveBadge.textContent = "⚠ Could not save to localStorage";
+        }
+      }
+    }
+
+    function syncInputsFromState() {
+      els.titleInput.value = state.title;
+      els.weeksInput.value = state.weeks;
+      els.weekPrefixInput.value = state.weekPrefix;
+      els.paperSizeSelect.value = state.paperSize;
+      els.orientationSelect.value = state.orientation;
+      els.skillHeaderInput.value = state.skillHeader;
+      els.goalHeaderInput.value = state.goalHeader;
+      els.themeSelect.value = state.theme;
+      els.showFooterCheckbox.checked = state.showFooter;
+      els.footerInput.value = state.footerText;
+      els.footerLabel.style.display = state.showFooter ? "flex" : "none";
+      document.body.classList.toggle("theme-ink", state.theme === "ink");
+    }
+
+    function renderActivityControls() {
+      els.activityList.innerHTML = "";
+      state.activities.forEach((act, idx) => {
+        const card = document.createElement("div");
+        card.className = "activity-card";
+
+        const top = document.createElement("div");
+        top.className = "activity-card-top";
+
+        const nameInp = document.createElement("input");
+        nameInp.type = "text";
+        nameInp.placeholder = "Activity (e.g. Reading)";
+        nameInp.value = act.name;
+        nameInp.addEventListener("input", (e) => {
+          state.activities[idx].name = e.target.value;
+          saveState();
+          renderBoard();
+        });
+
+        const goalInp = document.createElement("input");
+        goalInp.type = "text";
+        goalInp.placeholder = "Goal";
+        goalInp.value = act.goal;
+        goalInp.addEventListener("input", (e) => {
+          state.activities[idx].goal = e.target.value;
+          saveState();
+          renderBoard();
+        });
+
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "btn-danger";
+        delBtn.textContent = "✕";
+        delBtn.title = "Remove activity";
+        delBtn.disabled = state.activities.length <= 1;
+        delBtn.addEventListener("click", () => {
+          state.activities.splice(idx, 1);
+          saveState();
+          renderActivityControls();
+          renderBoard();
+        });
+
+        top.append(nameInp, goalInp, delBtn);
+        card.appendChild(top);
+        els.activityList.appendChild(card);
+      });
+    }
+
+    function updatePrintPageRule() {
+      els.dynamicPageStyle.textContent = `
+        @media print {
+          @page {
+            size: ${state.paperSize} ${state.orientation};
+            margin: 6mm;
+          }
+        }
+      `;
+    }
+
+    function renderBoard() {
+      const weeksCount = Math.max(1, Math.min(30, parseInt(state.weeks, 10) || 1));
+      state.weeks = weeksCount;
+
+      updatePrintPageRule();
+      document.body.classList.toggle("theme-ink", state.theme === "ink");
+      els.sheet.classList.toggle("portrait-preview", state.orientation === "portrait");
+      els.footerLabel.style.display = state.showFooter ? "flex" : "none";
+
+      els.boardTitle.textContent = state.title.trim() || "SUMMER GOAL TRACKER";
+      els.boardFooter.textContent = state.showFooter ? (state.footerText.trim() || "") : "";
+      els.boardFooter.style.display = state.showFooter && state.footerText.trim() ? "block" : "none";
+
+      // Header
+      els.tableHead.innerHTML = "";
+      const headTr = document.createElement("tr");
+
+      const thSkill = document.createElement("th");
+      thSkill.className = "col-skill";
+      thSkill.textContent = state.skillHeader || "ACTIVITY";
+
+      const thGoal = document.createElement("th");
+      thGoal.className = "col-goal";
+      thGoal.textContent = state.goalHeader || "GOAL";
+
+      headTr.append(thSkill, thGoal);
+
+      const wkWidthPct = 74 / weeksCount;
+      for (let w = 1; w <= weeksCount; w++) {
+        const thWk = document.createElement("th");
+        thWk.className = "col-wk";
+        thWk.style.width = `${wkWidthPct}%`;
+
+        if (state.weekPrefix.trim()) {
+          const prefixSpan = document.createElement("span");
+          prefixSpan.className = "wk-label";
+          prefixSpan.textContent = state.weekPrefix.trim();
+          thWk.appendChild(prefixSpan);
+        }
+
+        const numSpan = document.createElement("span");
+        numSpan.className = "wk-num";
+        numSpan.textContent = w;
+        thWk.appendChild(numSpan);
+
+        headTr.appendChild(thWk);
+      }
+
+      els.tableHead.appendChild(headTr);
+
+      // Body
+      els.tableBody.innerHTML = "";
+      const compact = weeksCount > 12 || state.activities.length > 10;
+
+      state.activities.forEach((act, rIdx) => {
+        const tr = document.createElement("tr");
+
+        const tdSkill = document.createElement("td");
+        tdSkill.className = "cell-skill";
+        tdSkill.textContent = act.name;
+
+        const tdGoal = document.createElement("td");
+        tdGoal.className = "cell-goal";
+        tdGoal.textContent = act.goal;
+
+        tr.append(tdSkill, tdGoal);
+
+        for (let w = 0; w < weeksCount; w++) {
+          const tdWk = document.createElement("td");
+          tdWk.className = "cell-wk";
+          if (compact) {
+            tdWk.style.height = "30px";
+            tdWk.style.fontSize = "0.85rem";
+          }
+
+          const input = document.createElement("input");
+          input.type = "text";
+          input.className = "cell-input";
+          input.setAttribute("aria-label", `${act.name || "Activity"} week ${w + 1}`);
+          const key = `${rIdx}-${w}`;
+          input.value = state.entries[key] || "";
+          input.addEventListener("input", (e) => {
+            const val = e.target.value;
+            if (val) state.entries[key] = val;
+            else delete state.entries[key];
+            saveState();
+          });
+
+          tdWk.appendChild(input);
+          tr.appendChild(tdWk);
+        }
+
+        els.tableBody.appendChild(tr);
+      });
+
+      els.previewMeta.innerHTML = `
+        <span><strong>Target Paper:</strong> ${state.paperSize} (${state.orientation})</span>
+        <span><strong>Weeks:</strong> ${weeksCount}</span>
+        <span><strong>Activities:</strong> ${state.activities.length}</span>
+        <span><em>Auto-saved to localStorage · Click any week cell to type numbers or leave blank for handwriting.</em></span>
+      `;
+    }
+
+    // Bind general controls
+    els.titleInput.addEventListener("input", (e) => { state.title = e.target.value; saveState(); renderBoard(); });
+    els.weeksInput.addEventListener("input", (e) => { state.weeks = e.target.value; saveState(); renderBoard(); });
+    els.weekPrefixInput.addEventListener("input", (e) => { state.weekPrefix = e.target.value; saveState(); renderBoard(); });
+    els.paperSizeSelect.addEventListener("change", (e) => { state.paperSize = e.target.value; saveState(); renderBoard(); });
+    els.orientationSelect.addEventListener("change", (e) => { state.orientation = e.target.value; saveState(); renderBoard(); });
+    els.skillHeaderInput.addEventListener("input", (e) => { state.skillHeader = e.target.value; saveState(); renderBoard(); });
+    els.goalHeaderInput.addEventListener("input", (e) => { state.goalHeader = e.target.value; saveState(); renderBoard(); });
+    els.themeSelect.addEventListener("change", (e) => { state.theme = e.target.value; saveState(); renderBoard(); });
+    els.showFooterCheckbox.addEventListener("change", (e) => { state.showFooter = e.target.checked; saveState(); renderBoard(); });
+    els.footerInput.addEventListener("input", (e) => { state.footerText = e.target.value; saveState(); renderBoard(); });
+
+    els.addActivityBtn.addEventListener("click", () => {
+      state.activities.push({ name: "NEW ACTIVITY", goal: "GOAL" });
+      saveState();
+      renderActivityControls();
+      renderBoard();
+    });
+
+    els.clearCellsBtn.addEventListener("click", () => {
+      state.entries = {};
+      saveState();
+      renderBoard();
+    });
+
+    els.resetDefaultBtn.addEventListener("click", () => {
+      state = structuredClone(DEFAULT_STATE);
+      saveState();
+      syncInputsFromState();
+      renderActivityControls();
+      renderBoard();
+    });
+
+    els.printBtn.addEventListener("click", () => {
+      window.print();
+    });
+
+    // Initial render
+    syncInputsFromState();
+    renderActivityControls();
+    renderBoard();
+  </script>
+</body>
+</html>
